@@ -2,7 +2,9 @@
 
 30-question French writing practice with English word translations (hover or tap), hints, and explanations.
 
-Prompt translations are always available. Answer-choice translations unlock after you click **Vérifier**.
+Prompt translations are available in the default text view. Answer-choice translations unlock after you click **Vérifier**.
+
+Before answering, use **Écouter le texte** to hear the passage and question, with each blank read as “blanc.” Use **Mot par mot** to tap or keyboard-select individual words; turn it off to return to prompt translations. Audio uses the browser’s speech synthesis and may require a French voice on your device.
 
 Open the [live app](https://wbaobaid.github.io/french-practice/) on your phone and use **Add to Home Screen**.
 
@@ -20,6 +22,7 @@ Progress is saved automatically in the current browser. Open the app the same wa
 | `hint` | Optional English clue shown before checking the answer. |
 | `explanation` | Optional English explanation shown after checking the answer and in the review. |
 | `promptGlosses`, `passageGlosses` | Optional hover/tap translations, in the format `French text~English translation\|next French text~next translation`. Use exact French spelling and accents, with entries in the same order as the prompt or passage. |
+| `speechReplacements` | Optional map of exact prompt text to alternate pronunciations. Use an empty string for notes that should not be read aloud. |
 
 Commit the edited dataset to `main` on GitHub. GitHub Pages publishes the update; no quiz code needs to change.
 

@@ -13,6 +13,7 @@ const writingQuestions = [
   },
   {
     "prompt": "Les demandes de service augmentent chaque mois depuis un an. On aura bientôt besoin de plus d’employés pour ____________ ces demandes dans des délais raisonnables. Reasonable delay.",
+    "speechReplacements": {" Reasonable delay.":""},
     "choices": [
       {"text":"répondre","english":"to answer / respond","correct":false},
       {"text":"répondre de","english":"to answer for","correct":false},
@@ -49,6 +50,7 @@ const writingQuestions = [
   },
   {
     "prompt": "Zoé s’o-ccu-pera =\"ستتكفل  = will take care of\" de traduire le rapport de recherche. Elle devrait avoir terminé jeudi. Elle nous tiendra au courant de la progression de la traduction, surtout si elle a besoin ____________ de temps.",
+    "speechReplacements": {"s’o-ccu-pera":"s’occupera"," =\"ستتكفل  = will take care of\"":""},
     "choices": [
       {"text":"pour plus","english":"for more","correct":false},
       {"text":"de plus","english":"of more (after avoir besoin)","correct":true},

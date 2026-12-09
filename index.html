@@ -169,6 +169,23 @@
     }
     .choice-text { line-height: 1.5; }
 
+    .speech-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+    .speech-controls [aria-pressed="true"] { color: white; background: var(--green); }
+    .speech-status { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+    .spoken-word {
+      padding: 0;
+      border: 0;
+      color: inherit;
+      background: transparent;
+      font: inherit;
+      line-height: inherit;
+      letter-spacing: inherit;
+      text-decoration: underline dotted var(--green);
+      text-underline-offset: .18em;
+      cursor: pointer;
+    }
+    .spoken-word:focus-visible { outline: 2px solid var(--green); }
+
     .feedback {
       display: none;
       margin-top: 21px;
@@ -310,6 +327,12 @@
     <section class="card" id="quiz" hidden>
       <div class="card-content">
         <p class="eyebrow" id="question-number" tabindex="-1"></p>
+        <div class="speech-controls" id="speech-controls" role="group" aria-label="Prononciation" hidden>
+          <button class="button button-secondary" id="listen" type="button">Écouter le texte</button>
+          <button class="button button-secondary" id="word-mode" type="button" aria-pressed="false">Mot par mot</button>
+          <button class="button button-secondary" id="stop-speech" type="button" hidden>Arrêter</button>
+        </div>
+        <p class="speech-status" id="speech-status" role="status" hidden></p>
         <blockquote class="passage" id="passage" hidden></blockquote>
         <p class="prompt" id="prompt"></p>
         <fieldset class="choices" id="choices" aria-labelledby="question-number"></fieldset>
@@ -354,6 +377,11 @@
     const score = document.querySelector("#score");
     const review = document.querySelector("#review");
     const mode = document.querySelector("#mode");
+    const speech = "SpeechSynthesisUtterance" in window ? window.speechSynthesis : null;
+    const speechStatus = document.querySelector("#speech-status");
+    const wordMode = document.querySelector("#word-mode");
+    const stopSpeechButton = document.querySelector("#stop-speech");
+    let activeSpeech = null;
     const lastModeKey = "french-practice:last-mode";
     let questions;
     let current = 0;
@@ -490,6 +518,107 @@
       target.replaceChildren(parts);
     }
 
+    function showSpeechStatus(message) {
+      speechStatus.textContent = message;
+      speechStatus.hidden = !message;
+    }
+
+    function stopSpeech() {
+      if (activeSpeech) {
+        activeSpeech = null;
+        speech.cancel();
+      }
+      stopSpeechButton.hidden = true;
+    }
+
+    function say(text) {
+      stopSpeech();
+      showSpeechStatus("");
+      const frenchVoices = speech.getVoices().filter(voice => /^fr(?:[-_]|$)/i.test(voice.lang));
+      const voice = frenchVoices.find(voice => voice.localService && /^fr[-_]ca$/i.test(voice.lang))
+        ?? frenchVoices.find(voice => voice.localService)
+        ?? frenchVoices.find(voice => /^fr[-_]ca$/i.test(voice.lang))
+        ?? frenchVoices[0];
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = voice?.lang ?? "fr-CA";
+      if (voice) utterance.voice = voice;
+      utterance.rate = 0.9;
+      utterance.onend = utterance.onerror = event => {
+        if (activeSpeech !== utterance) return;
+        activeSpeech = null;
+        stopSpeechButton.hidden = true;
+        if (event.type === "error") {
+          showSpeechStatus("Lecture audio indisponible. Vérifiez qu’une voix française est installée dans les réglages de votre appareil.");
+          console.warn("Speech synthesis failed", event.error);
+        }
+      };
+      activeSpeech = utterance;
+      stopSpeechButton.hidden = false;
+      speech.speak(utterance);
+    }
+
+    function renderWords(target, text, replacements = {}) {
+      const ignored = Object.entries(replacements).flatMap(([source, spoken]) => {
+        const start = text.indexOf(source);
+        return spoken === "" && start !== -1 ? [[start, start + source.length]] : [];
+      });
+      const parts = document.createDocumentFragment();
+      let offset = 0;
+      for (const match of text.matchAll(/[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*/gu)) {
+        const word = match[0];
+        if (ignored.some(([start, end]) => match.index >= start && match.index < end)) continue;
+        parts.append(text.slice(offset, match.index));
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "spoken-word";
+        button.textContent = word;
+        button.addEventListener("click", () => say(Object.hasOwn(replacements, word) ? replacements[word] : word));
+        parts.append(button);
+        offset = match.index + word.length;
+      }
+      parts.append(text.slice(offset));
+      target.replaceChildren(parts);
+    }
+
+    function renderPracticeText() {
+      const question = questions[current];
+      const byWord = wordMode.getAttribute("aria-pressed") === "true";
+      passage.hidden = !question.passage;
+      if (byWord) {
+        if (question.passage) renderWords(passage, question.passage);
+        renderWords(prompt, question.prompt, question.speechReplacements);
+      } else {
+        if (question.passage) renderGlossedText(passage, question.passage, question.passageGlosses, current);
+        renderGlossedText(prompt, question.prompt, question.promptGlosses, current);
+      }
+    }
+
+    if (speech) {
+      document.querySelector("#speech-controls").hidden = false;
+      document.querySelector("#listen").addEventListener("click", () => {
+        const question = questions[current];
+        let text = question.prompt;
+        for (const [source, spoken] of Object.entries(question.speechReplacements ?? {})) {
+          text = text.replaceAll(source, spoken);
+        }
+        say([question.passage, text].filter(Boolean).join("\n\n").replace(/_{2,}/g, " … blanc … "));
+      });
+      wordMode.addEventListener("click", () => {
+        hideTranslation();
+        stopSpeech();
+        const byWord = wordMode.getAttribute("aria-pressed") !== "true";
+        wordMode.setAttribute("aria-pressed", byWord);
+        renderPracticeText();
+        showSpeechStatus(byWord ? "Touchez un mot pour l’écouter." : "");
+      });
+      stopSpeechButton.addEventListener("click", () => {
+        stopSpeech();
+        document.querySelector("#listen").focus();
+      });
+    } else {
+      showSpeechStatus("La prononciation audio n’est pas disponible dans ce navigateur.");
+    }
+
     function explanationFor(question) {
       const explanation = document.createElement("p");
       explanation.className = "explanation";
@@ -514,9 +643,7 @@
       hideTranslation();
       count.textContent = `${String(current + 1).padStart(2, "0")} / ${questions.length}`;
       questionNumber.textContent = `Question ${current + 1}`;
-      passage.hidden = !question.passage;
-      if (question.passage) renderGlossedText(passage, question.passage, question.passageGlosses, current);
-      renderGlossedText(prompt, question.prompt, question.promptGlosses, current);
+      renderPracticeText();
       hint.open = false;
       hint.hidden = checked[current] || !question.hint;
       hintText.textContent = question.hint ?? "";
@@ -568,6 +695,7 @@
     }
 
     function finishQuiz() {
+      stopSpeech();
       const totalCorrect = questions.filter((question, index) => question.choices[answers[index]].correct).length;
       score.textContent = `${totalCorrect} / ${questions.length}`;
       review.replaceChildren();
@@ -605,6 +733,7 @@
 
     previousButton.addEventListener("click", () => {
       if (current > 0) {
+        stopSpeech();
         current -= 1;
         saveProgress();
         renderQuestion();
@@ -628,6 +757,7 @@
         saveProgress(true);
         finishQuiz();
       } else {
+        stopSpeech();
         current += 1;
         saveProgress();
         renderQuestion();
@@ -636,6 +766,7 @@
     });
 
     function startQuiz(resume = true) {
+      stopSpeech();
       current = 0;
       answers = questions.map(() => null);
       checked = questions.map(() => false);
