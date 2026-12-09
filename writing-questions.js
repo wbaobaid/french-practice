@@ -49,8 +49,7 @@ const writingQuestions = [
     "promptGlosses": "Nous~we|devons~have to|annuler~cancel|la conférence annuelle~the annual conference|prévue~scheduled|le mois prochain~next month|parce que~because|nous~we|sommes~are|trop occupés~too busy|Les employés~the employees|seront~will be|sûrement~surely / probably|d’apprendre~to learn / hear|cette nouvelle~this news"
   },
   {
-    "prompt": "Zoé s’o-ccu-pera =\"ستتكفل  = will take care of\" de traduire le rapport de recherche. Elle devrait avoir terminé jeudi. Elle nous tiendra au courant de la progression de la traduction, surtout si elle a besoin ____________ de temps.",
-    "speechReplacements": {"s’o-ccu-pera":"s’occupera"," =\"ستتكفل  = will take care of\"":""},
+    "prompt": "Zoé s’occupera de traduire le rapport de recherche. Elle devrait avoir terminé jeudi. Elle nous tiendra au courant de la progression de la traduction, surtout si elle a besoin ____________ de temps.",
     "choices": [
       {"text":"pour plus","english":"for more","correct":false},
       {"text":"de plus","english":"of more (after avoir besoin)","correct":true},
@@ -59,7 +58,7 @@ const writingQuestions = [
     ],
     "hint": "Identify the preposition required by « avoir besoin » before a noun or quantity.",
     "explanation": "Avoir besoin de means “to need.” Here, the expression supplies the first de, and plus de temps means “more time”: « avoir besoin de plus de temps ».",
-    "promptGlosses": "Zoé~Zoé (name)|s’o-ccu-pera~will take care of|de traduire~translating|le rapport de recherche~the research report|Elle~she|devrait~should|avoir terminé~have finished|jeudi~Thursday|Elle~she|nous tiendra au courant~will keep us informed|de la progression~of the progress|de la traduction~of the translation|surtout~especially|si~if|elle~she|a besoin~needs|de temps~time"
+    "promptGlosses": "Zoé~Zoé (name)|s’occupera~will take care of|de traduire~translating|le rapport de recherche~the research report|Elle~she|devrait~should|avoir terminé~have finished|jeudi~Thursday|Elle~she|nous tiendra au courant~will keep us informed|de la progression~of the progress|de la traduction~of the translation|surtout~especially|si~if|elle~she|a besoin~needs|de temps~time"
   },
   {
     "prompt": "Nous allons emménager dans nos nouveaux bureaux le mois prochain. Si vous avez des préoccupations à ce sujet, n’hésitez surtout pas à venir me voir ____________ en parler.",
