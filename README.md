@@ -2,9 +2,9 @@
 
 30-question French writing practice with English word translations (hover or tap), hints, and explanations.
 
-Prompt translations are available in the default text view. Answer-choice translations unlock after you click **Vérifier**.
+Prompt translations are always available. Answer-choice translations unlock after you click **Vérifier**.
 
-Before answering, tap the speaker at the end of the question to hear the passage and question, with each blank read as “blanc.” Use **Mot par mot** to tap or keyboard-select individual words; turn it off to return to prompt translations. The app prefers an enhanced French voice when the browser lists one. Use **Voix** to choose a different voice when your device offers more than one.
+Tap the speaker at the end of the question to hear the passage and question in your browser’s default French voice, with each blank read as “blanc.” Tap it again to stop.
 
 Open the [live app](https://wbaobaid.github.io/french-practice/) on your phone and use **Add to Home Screen**.
 

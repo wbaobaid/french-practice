@@ -169,10 +169,6 @@
     }
     .choice-text { line-height: 1.5; }
 
-    .speech-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 18px; }
-    .speech-controls [aria-pressed="true"] { color: white; background: var(--green); }
-    .voice-picker { min-width: 0; max-width: 100%; font-size: 14px; }
-    .voice-picker select { max-width: 100%; padding: 7px; font: inherit; }
     .speaker-button {
       min-width: 44px;
       min-height: 44px;
@@ -182,19 +178,6 @@
       color: var(--green);
     }
     .speech-status { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
-    .spoken-word {
-      padding: 0;
-      border: 0;
-      color: inherit;
-      background: transparent;
-      font: inherit;
-      line-height: inherit;
-      letter-spacing: inherit;
-      text-decoration: underline dotted var(--green);
-      text-underline-offset: .18em;
-      cursor: pointer;
-    }
-    .spoken-word:focus-visible { outline: 2px solid var(--green); }
 
     .feedback {
       display: none;
@@ -337,14 +320,6 @@
     <section class="card" id="quiz" hidden>
       <div class="card-content">
         <p class="eyebrow" id="question-number" tabindex="-1"></p>
-        <div class="speech-controls" id="speech-controls" role="group" aria-label="Prononciation" hidden>
-          <button class="button button-secondary" id="word-mode" type="button" aria-pressed="false">Mot par mot</button>
-          <label class="voice-picker" id="voice-picker" hidden>
-            Voix
-            <select id="voice"><option value="">Automatique</option></select>
-          </label>
-          <button class="button button-secondary" id="stop-speech" type="button" hidden>Arrêter</button>
-        </div>
         <p class="speech-status" id="speech-status" role="status" hidden></p>
         <blockquote class="passage" id="passage" hidden></blockquote>
         <p class="prompt"><span id="prompt"></span><button class="button button-secondary speaker-button" id="listen" type="button" aria-label="Écouter le texte" title="Écouter le texte" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg></button></p>
@@ -392,13 +367,7 @@
     const mode = document.querySelector("#mode");
     const speech = "SpeechSynthesisUtterance" in window ? window.speechSynthesis : null;
     const speechStatus = document.querySelector("#speech-status");
-    const wordMode = document.querySelector("#word-mode");
     const listenButton = document.querySelector("#listen");
-    const voicePicker = document.querySelector("#voice-picker");
-    const voiceSelect = document.querySelector("#voice");
-    const voiceKey = "french-practice:voice";
-    let preferredVoice = "";
-    const stopSpeechButton = document.querySelector("#stop-speech");
     let activeSpeech = null;
     const lastModeKey = "french-practice:last-mode";
     let questions;
@@ -545,129 +514,47 @@
       if (activeSpeech) {
         activeSpeech = null;
         speech.cancel();
+        updateSpeakerLabel();
       }
-      stopSpeechButton.hidden = true;
     }
 
-    function frenchVoices() {
-      return speech.getVoices().filter(voice => /^fr(?:[-_]|$)/i.test(voice.lang));
-    }
-
-    function voiceRank(voice) {
-      const enhanced = /\b(natural|neural|premium|enhanced|siri|naturel|améliorée?)\b/i.test(voice.name);
-      const canadian = /^fr[-_]ca$/i.test(voice.lang);
-      return (enhanced ? 8 : 0) + (voice.localService ? 4 : 0) + (canadian ? 2 : 0)
-        + (/^Microsoft Nathalie\b/i.test(voice.name) ? 1 : 0);
-    }
-
-    function refreshVoicePicker() {
-      const voices = frenchVoices();
-      voiceSelect.replaceChildren(new Option("Automatique", ""), ...voices.map(voice =>
-        new Option(`${voice.name} (${voice.lang})`, voice.voiceURI)
-      ));
-      voiceSelect.value = voices.some(voice => voice.voiceURI === preferredVoice) ? preferredVoice : "";
-      voicePicker.hidden = voices.length < 2;
+    function updateSpeakerLabel() {
+      const label = activeSpeech ? "Arrêter la lecture" : "Écouter le texte";
+      listenButton.setAttribute("aria-label", label);
+      listenButton.title = label;
     }
 
     function say(text) {
-      stopSpeech();
       showSpeechStatus("");
-      const voices = frenchVoices();
-      const voice = voices.find(voice => voice.voiceURI === preferredVoice)
-        ?? voices.sort((a, b) => voiceRank(b) - voiceRank(a))[0];
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = voice?.lang ?? "fr-CA";
-      if (voice) utterance.voice = voice;
+      utterance.lang = "fr-CA";
       utterance.onend = utterance.onerror = event => {
         if (activeSpeech !== utterance) return;
         activeSpeech = null;
-        stopSpeechButton.hidden = true;
+        updateSpeakerLabel();
         if (event.type === "error") {
           showSpeechStatus("Lecture audio indisponible. Vérifiez qu’une voix française est installée dans les réglages de votre appareil.");
           console.warn("Speech synthesis failed", event.error);
         }
       };
       activeSpeech = utterance;
-      stopSpeechButton.hidden = false;
+      updateSpeakerLabel();
       speech.speak(utterance);
     }
 
-    function renderWords(target, text, replacements = {}) {
-      const ignored = Object.entries(replacements).flatMap(([source, spoken]) => {
-        const start = text.indexOf(source);
-        return spoken === "" && start !== -1 ? [[start, start + source.length]] : [];
-      });
-      const parts = document.createDocumentFragment();
-      let offset = 0;
-      for (const match of text.matchAll(/[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*/gu)) {
-        const word = match[0];
-        if (ignored.some(([start, end]) => match.index >= start && match.index < end)) continue;
-        parts.append(text.slice(offset, match.index));
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "spoken-word";
-        button.textContent = word;
-        button.addEventListener("click", () => say(Object.hasOwn(replacements, word) ? replacements[word] : word));
-        parts.append(button);
-        offset = match.index + word.length;
-      }
-      parts.append(text.slice(offset));
-      target.replaceChildren(parts);
-    }
-
-    function renderPracticeText() {
-      const question = questions[current];
-      const byWord = wordMode.getAttribute("aria-pressed") === "true";
-      passage.hidden = !question.passage;
-      if (byWord) {
-        if (question.passage) renderWords(passage, question.passage);
-        renderWords(prompt, question.prompt, question.speechReplacements);
-      } else {
-        if (question.passage) renderGlossedText(passage, question.passage, question.passageGlosses, current);
-        renderGlossedText(prompt, question.prompt, question.promptGlosses, current);
-      }
-    }
-
     if (speech) {
-      document.querySelector("#speech-controls").hidden = false;
       listenButton.hidden = false;
-      try {
-        preferredVoice = localStorage.getItem(voiceKey) ?? "";
-      } catch (error) {
-        console.warn("Could not load the saved French voice", error);
-      }
-      refreshVoicePicker();
-      speech.addEventListener("voiceschanged", refreshVoicePicker);
-      voiceSelect.addEventListener("change", () => {
-        stopSpeech();
-        preferredVoice = voiceSelect.value;
-        try {
-          localStorage.setItem(voiceKey, preferredVoice);
-          showSpeechStatus("");
-        } catch (error) {
-          showSpeechStatus("Le choix de la voix ne peut pas être enregistré dans ce navigateur.");
-          console.warn("Could not save the French voice", error);
-        }
-      });
       listenButton.addEventListener("click", () => {
+        if (activeSpeech) {
+          stopSpeech();
+          return;
+        }
         const question = questions[current];
         let text = question.prompt;
         for (const [source, spoken] of Object.entries(question.speechReplacements ?? {})) {
           text = text.replaceAll(source, spoken);
         }
         say([question.passage, text].filter(Boolean).join("\n\n").replace(/_{2,}/g, " … blanc … "));
-      });
-      wordMode.addEventListener("click", () => {
-        hideTranslation();
-        stopSpeech();
-        const byWord = wordMode.getAttribute("aria-pressed") !== "true";
-        wordMode.setAttribute("aria-pressed", byWord);
-        renderPracticeText();
-        showSpeechStatus(byWord ? "Touchez un mot pour l’écouter." : "");
-      });
-      stopSpeechButton.addEventListener("click", () => {
-        stopSpeech();
-        listenButton.focus();
       });
     } else {
       showSpeechStatus("La prononciation audio n’est pas disponible dans ce navigateur.");
@@ -697,7 +584,9 @@
       hideTranslation();
       count.textContent = `${String(current + 1).padStart(2, "0")} / ${questions.length}`;
       questionNumber.textContent = `Question ${current + 1}`;
-      renderPracticeText();
+      passage.hidden = !question.passage;
+      if (question.passage) renderGlossedText(passage, question.passage, question.passageGlosses, current);
+      renderGlossedText(prompt, question.prompt, question.promptGlosses, current);
       hint.open = false;
       hint.hidden = checked[current] || !question.hint;
       hintText.textContent = question.hint ?? "";
