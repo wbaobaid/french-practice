@@ -369,6 +369,8 @@
     const speechStatus = document.querySelector("#speech-status");
     const listenButton = document.querySelector("#listen");
     let activeSpeech = null;
+    let readingFullText = false;
+    let hoverSpeechTimer;
     const lastModeKey = "french-practice:last-mode";
     let questions;
     let current = 0;
@@ -439,6 +441,7 @@
     }
 
     function hideTranslation() {
+      clearTimeout(hoverSpeechTimer);
       translation.hidden = true;
       activeGloss = null;
     }
@@ -454,6 +457,10 @@
         hideTranslation();
         showTranslation(gloss);
       }
+      if (speech && gloss && event.pointerType !== "touch" && glossFor(event.relatedTarget) !== gloss) {
+        clearTimeout(hoverSpeechTimer);
+        hoverSpeechTimer = setTimeout(() => pronounceGloss(gloss), 250);
+      }
     });
     document.addEventListener("pointerout", event => {
       const gloss = glossFor(event.target);
@@ -467,11 +474,17 @@
     });
     document.addEventListener("click", event => {
       const gloss = glossFor(event.target);
-      if (gloss) showTranslation(gloss);
-      else hideTranslation();
+      if (gloss) {
+        showTranslation(gloss);
+        pronounceGloss(gloss);
+      } else hideTranslation();
     });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") hideTranslation();
+      if ((event.key === "Enter" || event.key === " ") && event.target instanceof Element && event.target.matches(".gloss")) {
+        event.preventDefault();
+        pronounceGloss(event.target);
+      }
     });
     window.addEventListener("scroll", () => hideTranslation(), { passive: true });
     window.addEventListener("resize", () => hideTranslation());
@@ -519,12 +532,20 @@
     }
 
     function updateSpeakerLabel() {
-      const label = activeSpeech ? "Arrêter la lecture" : "Écouter le texte";
+      const label = activeSpeech && readingFullText ? "Arrêter la lecture" : "Écouter le texte";
       listenButton.setAttribute("aria-label", label);
       listenButton.title = label;
     }
 
-    function say(text) {
+    function pronounceGloss(gloss) {
+      clearTimeout(hoverSpeechTimer);
+      if (speech && gloss.isConnected && (!activeSpeech || !readingFullText)) {
+        say(gloss.textContent);
+      }
+    }
+
+    function say(text, fullText = false) {
+      stopSpeech();
       showSpeechStatus("");
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = "fr-CA";
@@ -533,11 +554,14 @@
         activeSpeech = null;
         updateSpeakerLabel();
         if (event.type === "error") {
-          showSpeechStatus("Lecture audio indisponible. Vérifiez qu’une voix française est installée dans les réglages de votre appareil.");
+          showSpeechStatus(event.error === "not-allowed"
+            ? "Touchez ou cliquez sur le texte pour activer la prononciation."
+            : "Lecture audio indisponible. Vérifiez qu’une voix française est installée dans les réglages de votre appareil.");
           console.warn("Speech synthesis failed", event.error);
         }
       };
       activeSpeech = utterance;
+      readingFullText = fullText;
       updateSpeakerLabel();
       speech.speak(utterance);
     }
@@ -545,7 +569,7 @@
     if (speech) {
       listenButton.hidden = false;
       listenButton.addEventListener("click", () => {
-        if (activeSpeech) {
+        if (activeSpeech && readingFullText) {
           stopSpeech();
           return;
         }
@@ -554,7 +578,7 @@
         for (const [source, spoken] of Object.entries(question.speechReplacements ?? {})) {
           text = text.replaceAll(source, spoken);
         }
-        say([question.passage, text].filter(Boolean).join("\n\n").replace(/_{2,}/g, " … blanc … "));
+        say([question.passage, text].filter(Boolean).join("\n\n").replace(/_{2,}/g, " … blanc … "), true);
       });
     } else {
       showSpeechStatus("La prononciation audio n’est pas disponible dans ce navigateur.");

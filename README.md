@@ -4,6 +4,8 @@
 
 Prompt translations are always available. Answer-choice translations unlock after you click **Vérifier**.
 
+Hover over or tap translated French text to hear it while viewing the English translation. If your browser blocks audio on the first hover, tap or click a word to enable it. With the keyboard, focus the text and press **Enter** or **Space**.
+
 Tap the speaker at the end of the question to hear the passage and question in your browser’s default French voice, with each blank read as “blanc.” Tap it again to stop.
 
 Open the [live app](https://wbaobaid.github.io/french-practice/) on your phone and use **Add to Home Screen**.
