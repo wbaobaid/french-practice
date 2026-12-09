@@ -159,6 +159,7 @@
     }
 
     .choice:hover { border-color: #9ab6a7; transform: translateY(-1px); }
+    .choice:has(input:disabled) { cursor: default; }
     .choice:has(input:checked) { border-color: var(--green); background: #f1f7f2; }
     .choice input {
       width: 18px;
@@ -185,7 +186,6 @@
       text-underline-offset: .18em;
       cursor: help;
     }
-    .choice .gloss { cursor: inherit; }
     .gloss:focus-visible, .hint summary:focus-visible {
       outline: 2px solid var(--green);
       outline-offset: 3px;
@@ -522,7 +522,7 @@
       hintText.textContent = question.hint ?? "";
       choices.replaceChildren();
       question.choices.forEach((choice, index) => {
-        const label = document.createElement("label");
+        const label = document.createElement(checked[current] ? "div" : "label");
         label.className = "choice";
         const input = document.createElement("input");
         input.type = "radio";
@@ -530,17 +530,18 @@
         input.value = String(index);
         input.checked = answers[current] === index;
         input.disabled = checked[current];
-        if (choice.english) input.setAttribute("aria-description", choice.english);
+        if (input.disabled) input.setAttribute("aria-label", choice.text);
         input.addEventListener("change", () => {
           answers[current] = index;
           saveProgress();
           updateProgress();
           renderFeedback();
         });
-        const text = choice.english
-          ? translatedText(choice.text, choice.english)
-          : document.createTextNode(choice.text);
-        if (choice.english) text.classList.add("choice-text");
+        const text = checked[current] && choice.english
+          ? translatedText(choice.text, choice.english, true)
+          : document.createElement("span");
+        text.textContent = choice.text;
+        text.classList.add("choice-text");
         label.append(input, text);
         choices.append(label);
       });

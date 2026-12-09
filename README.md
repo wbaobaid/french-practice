@@ -2,6 +2,8 @@
 
 30-question French writing practice with English word translations (hover or tap), hints, and explanations.
 
+Prompt translations are always available. Answer-choice translations unlock after you click **Vérifier**.
+
 Open the [live app](https://wbaobaid.github.io/french-practice/) on your phone and use **Add to Home Screen**.
 
 Progress is saved automatically in the current browser. Open the app the same way each time to resume. There is no account or cross-device sync. Clearing site data removes progress.
