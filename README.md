@@ -1,6 +1,6 @@
 ﻿# Pratique de français
 
-30-question French writing practice with English word translations (hover or tap), hints, and explanations.
+159-question French writing practice with English word translations (hover or tap), hints, and explanations. Questions 31–159 are adapted from the Canada School of Public Service’s *Préparation à l’évaluation du français langue seconde – Expression écrite 1 et 2* (C258, 2014).
 
 Prompt translations are always available. Answer-choice translations unlock after you click **Vérifier**.
 
